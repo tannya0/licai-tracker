@@ -3,123 +3,282 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>中行理财净值实时看板 (21只)</title>
+    <title>中行理财净值与收益率全功能看板</title>
     <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
     <style>
-        :root { --primary: #0284c7; --bg: #f1f5f9; --card-bg: #ffffff; }
+        :root { --primary: #0284c7; --up: #e11d48; --down: #16a34a; --bg: #f8fafc; --card: #ffffff; }
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 12px; background: var(--bg); color: #0f172a; }
         .container { max-width: 1100px; margin: 0 auto; }
-        .header { background: var(--card-bg); padding: 16px 20px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); margin-bottom: 12px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+        .box { background: var(--card); border-radius: 12px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); margin-bottom: 12px; }
+        .header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
         .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-        select { padding: 8px 12px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 14px; outline: none; }
-        .grid-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 12px; }
-        .stat-card { background: var(--card-bg); padding: 14px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
-        .stat-title { font-size: 13px; color: #64748b; margin-bottom: 4px; }
-        .stat-val { font-size: 22px; font-weight: 700; color: #0f172a; }
-        .chart-box { background: var(--card-bg); border-radius: 12px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
-        #chart { width: 100%; height: 460px; }
-        .tag { font-size: 12px; color: #0369a1; background: #e0f2fe; padding: 2px 8px; border-radius: 99px; }
+        select, input { padding: 7px 10px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 13px; outline: none; }
+        .btn { padding: 7px 12px; border-radius: 8px; border: none; font-size: 13px; font-weight: 500; cursor: pointer; }
+        .btn-primary { background: var(--primary); color: #fff; }
+        .btn-danger { background: #fee2e2; color: #b91c1c; }
+        .grid-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 12px; }
+        .stat-card { background: var(--card); padding: 12px 14px; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+        .stat-title { font-size: 12px; color: #64748b; margin-bottom: 4px; }
+        .stat-val { font-size: 18px; font-weight: 700; color: #0f172a; }
+        .stat-sub { font-size: 11px; color: #94a3b8; margin-top: 3px; }
+        #chart { width: 100%; height: 420px; }
+        .tag { font-size: 12px; color: #0369a1; background: #e0f2fe; padding: 3px 8px; border-radius: 99px; }
+        .search-res { position: absolute; z-index: 100; background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); max-height: 200px; overflow-y: auto; width: 280px; }
+        .search-item { padding: 8px 12px; font-size: 12px; cursor: pointer; border-bottom: 1px solid #f1f5f9; }
+        .search-item:hover { background: #f0f9ff; }
     </style>
 </head>
 <body>
     <div class="container">
-        <div class="header">
+        <!-- 顶栏：自选切换与搜索新增 -->
+        <div class="box header">
             <div>
-                <h2 style="margin:0 0 4px 0; font-size: 18px;">中行理财净值监控</h2>
-                <span class="tag" id="syncDate">正在读取数据...</span>
+                <h2 style="margin:0 0 4px 0; font-size: 18px;">中行理财净值收益看板</h2>
+                <span class="tag" id="syncStatus">加载中...</span>
             </div>
-            <div class="controls">
-                <label for="prodSelect" style="font-size: 14px; font-weight: 500;">选择查看产品：</label>
+            <div class="controls" style="position: relative;">
+                <input type="text" id="searchInput" placeholder="搜代码/名称加自选..." autocomplete="off">
+                <button class="btn btn-primary" id="searchBtn">添加</button>
+                <div id="searchDropdown" class="search-res" style="display:none;"></div>
+                
+                <span style="color:#cbd5e1;">|</span>
+                
+                <label for="prodSelect" style="font-size: 13px;">查看自选：</label>
                 <select id="prodSelect"></select>
-                <label style="font-size: 13px; margin-left: 8px; cursor: pointer;">
-                    <input type="checkbox" id="compareAll"> 21只全览对比
-                </label>
+                <button class="btn btn-danger" id="delBtn" title="移出自选">移出</button>
             </div>
         </div>
 
+        <!-- 专业指标卡片区 -->
         <div class="grid-cards">
             <div class="stat-card">
-                <div class="stat-title">当前产品代码</div>
-                <div class="stat-val" id="cardCode">-</div>
+                <div class="stat-title">当日单位净值</div>
+                <div class="stat-val" id="cardNav" style="color: var(--up);">-</div>
+                <div class="stat-sub" id="cardDate">净值日期: -</div>
             </div>
             <div class="stat-card">
-                <div class="stat-title">最新单位净值</div>
-                <div class="stat-val" id="cardNav" style="color: #e11d48;">-</div>
+                <div class="stat-title">当日万份收益 (元)</div>
+                <div class="stat-val" id="cardDailyIncome">-</div>
+                <div class="stat-sub">1万元持有当日产出</div>
             </div>
             <div class="stat-card">
-                <div class="stat-title">累计净值</div>
-                <div class="stat-val" id="cardAccNav">-</div>
+                <div class="stat-title">7日万份日均收益</div>
+                <div class="stat-val" id="card7dIncome">-</div>
+                <div class="stat-sub">近7日日均万元收益</div>
             </div>
             <div class="stat-card">
-                <div class="stat-title">最新净值日期</div>
-                <div class="stat-val" id="cardDate" style="font-size: 18px;">-</div>
+                <div class="stat-title">14日万份日均收益</div>
+                <div class="stat-val" id="card14dIncome">-</div>
+                <div class="stat-sub">近两周日均万元收益</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-title">成立以来年化收益</div>
+                <div class="stat-val" id="cardAnnualized">-</div>
+                <div class="stat-sub">累计净值折合年化</div>
             </div>
         </div>
 
-        <div class="chart-box">
+        <!-- 折线走势图区 -->
+        <div class="box">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <span style="font-size: 14px; font-weight: 600;" id="chartTitle">净值历史走势</span>
+                <label style="font-size: 13px; cursor: pointer;">
+                    <input type="checkbox" id="compareAll"> 全览自选对比
+                </label>
+            </div>
             <div id="chart"></div>
         </div>
     </div>
 
     <script>
+        // 初始自选产品种子列表
+        const DEFAULT_WATCHLIST = [
+            "109064V", "122512D", "5811226597", "5811226733", "5811226814",
+            "AF266842G", "CYQESGYXGS14DA", "CYQWFCZ60D1A", "CYQWFZDJQ14D2A",
+            "CYQWFZQDXCL14D2A", "CYQWFZQDXCL14DA", "CYQWFZQHYLD14D03A", "CYQWFZQYJ14DA",
+            "EW4944D", "EW7602D", "EW8207D", "PYWJCY134", "PYWJCY162",
+            "PYWJCY168", "PYWJRK163", "PYWJRK2407"
+        ];
+
         let fullData = [];
+        let myWatchlist = [];
         let chartInstance = null;
 
-        fetch('data.json')
+        // 初始化读取自选列表 (localStorage)
+        function loadWatchlist() {
+            const stored = localStorage.getItem('boc_watchlist');
+            myWatchlist = stored ? JSON.parse(stored) : [...DEFAULT_WATCHLIST];
+        }
+
+        function saveWatchlist() {
+            localStorage.setItem('boc_watchlist', JSON.stringify(myWatchlist));
+        }
+
+        // 加载数据
+        fetch('data.json?t=' + new Date().getTime())
             .then(res => res.json())
             .then(data => {
                 fullData = data;
-                initDashboard();
+                loadWatchlist();
+                initApp();
             })
             .catch(() => {
-                document.getElementById('syncDate').innerText = '未读取到数据，请先运行爬虫';
+                document.getElementById('syncStatus').innerText = '数据读取异常，请检查爬虫';
             });
 
-        function initDashboard() {
-            if (!fullData || fullData.length === 0) return;
-
-            const products = Array.from(new Set(fullData.map(d => d.code)));
-            const select = document.getElementById('prodSelect');
-            select.innerHTML = '';
-            
-            products.forEach(p => {
-                const opt = document.createElement('option');
-                opt.value = p;
-                const sample = fullData.find(d => d.code === p);
-                opt.innerText = sample && sample.name ? `${p} (${sample.name.slice(0, 10)})` : p;
-                select.appendChild(opt);
-            });
-
-            document.getElementById('syncDate').innerText = '已纳入监控: ' + products.length + ' 只标的';
+        function initApp() {
+            renderWatchSelect();
+            initSearch();
 
             chartInstance = echarts.init(document.getElementById('chart'));
             window.addEventListener('resize', () => chartInstance.resize());
 
-            select.addEventListener('change', () => renderChart());
-            document.getElementById('compareAll').addEventListener('change', () => renderChart());
+            document.getElementById('prodSelect').addEventListener('change', renderDetailAndChart);
+            document.getElementById('compareAll').addEventListener('change', renderDetailAndChart);
+            document.getElementById('delBtn').addEventListener('click', deleteCurrent);
 
-            renderChart();
+            renderDetailAndChart();
         }
 
-        function renderChart() {
-            const isCompare = document.getElementById('compareAll').checked;
-            const currentCode = document.getElementById('prodSelect').value;
-            const dates = Array.from(new Set(fullData.map(d => d.date))).sort();
+        // 渲染自选下拉菜单
+        function renderWatchSelect() {
+            const select = document.getElementById('prodSelect');
+            select.innerHTML = '';
+            
+            myWatchlist.forEach(code => {
+                const opt = document.createElement('option');
+                opt.value = code;
+                const sample = fullData.find(d => d.code === code);
+                opt.innerText = sample ? `${code} - ${sample.name.slice(0, 10)}` : code;
+                select.appendChild(opt);
+            });
 
-            // 更新数据统计卡片
-            const currentList = fullData.filter(d => d.code === currentCode).sort((a,b) => a.date.localeCompare(b.date));
-            if (currentList.length > 0) {
-                const latest = currentList[currentList.length - 1];
-                document.getElementById('cardCode').innerText = latest.code;
-                document.getElementById('cardNav').innerText = Number(latest.nav).toFixed(4);
-                document.getElementById('cardAccNav').innerText = Number(latest.accum_nav).toFixed(4);
-                document.getElementById('cardDate').innerText = latest.date;
+            document.getElementById('syncStatus').innerText = `自选监控: ${myWatchlist.length} 只`;
+        }
+
+        // 搜索与添加模块
+        function initSearch() {
+            const input = document.getElementById('searchInput');
+            const dropdown = document.getElementById('searchDropdown');
+
+            // 提取大底库中所有不重复的产品
+            const allProductsMap = {};
+            fullData.forEach(d => {
+                if (!allProductsMap[d.code]) allProductsMap[d.code] = d.name;
+            });
+
+            input.addEventListener('input', () => {
+                const kw = input.value.trim().toUpperCase();
+                dropdown.innerHTML = '';
+                if (!kw) { dropdown.style.display = 'none'; return; }
+
+                const matches = Object.keys(allProductsMap).filter(code => 
+                    code.includes(kw) || allProductsMap[code].includes(kw)
+                ).slice(0, 8);
+
+                if (matches.length > 0) {
+                    matches.forEach(code => {
+                        const item = document.createElement('div');
+                        item.className = 'search-item';
+                        item.innerText = `${code} (${allProductsMap[code]})`;
+                        item.onclick = () => {
+                            addWatch(code);
+                            dropdown.style.display = 'none';
+                            input.value = '';
+                        };
+                        dropdown.appendChild(item);
+                    });
+                    dropdown.style.display = 'block';
+                } else {
+                    dropdown.style.display = 'none';
+                }
+            });
+        }
+
+        function addWatch(code) {
+            if (!myWatchlist.includes(code)) {
+                myWatchlist.unshift(code);
+                saveWatchlist();
+                renderWatchSelect();
+                document.getElementById('prodSelect').value = code;
+                renderDetailAndChart();
+            }
+        }
+
+        function deleteCurrent() {
+            const current = document.getElementById('prodSelect').value;
+            if (myWatchlist.length <= 1) {
+                alert('自选列表至少保留 1 只产品');
+                return;
+            }
+            myWatchlist = myWatchlist.filter(c => c !== current);
+            saveWatchlist();
+            renderWatchSelect();
+            renderDetailAndChart();
+        }
+
+        // 计算各项万份收益与年化指标
+        function renderDetailAndChart() {
+            const currentCode = document.getElementById('prodSelect').value;
+            const isCompare = document.getElementById('compareAll').checked;
+            const currentHistory = fullData.filter(d => d.code === currentCode).sort((a, b) => a.date.localeCompare(b.date));
+
+            if (currentHistory.length > 0) {
+                const len = currentHistory.length;
+                const latest = currentHistory[len - 1];
+                const nav = latest.nav;
+
+                document.getElementById('cardNav').innerText = Number(nav).toFixed(4);
+                document.getElementById('cardDate').innerText = '净值日期: ' + latest.date;
+
+                // 1. 当日万份收益 = (当日净值 - 前一日净值) / 前一日净值 * 10000
+                if (len >= 2) {
+                    const prevNav = currentHistory[len - 2].nav;
+                    const dailyIncome = ((nav - prevNav) / prevNav) * 10000;
+                    document.getElementById('cardDailyIncome').innerText = (dailyIncome >= 0 ? '+' : '') + dailyIncome.toFixed(2) + ' 元';
+                    document.getElementById('cardDailyIncome').style.color = dailyIncome >= 0 ? 'var(--up)' : 'var(--down)';
+                } else {
+                    document.getElementById('cardDailyIncome').innerText = '积累中...';
+                }
+
+                // 2. 7日万份日均收益
+                if (len >= 7) {
+                    const nav7d = currentHistory[len - 7].nav;
+                    const avg7d = (((nav - nav7d) / nav7d) * 10000) / 7;
+                    document.getElementById('card7dIncome').innerText = avg7d.toFixed(2) + ' 元';
+                } else {
+                    document.getElementById('card7dIncome').innerText = '需满7天记录';
+                }
+
+                // 3. 14日万份日均收益
+                if (len >= 14) {
+                    const nav14d = currentHistory[len - 14].nav;
+                    const avg14d = (((nav - nav14d) / nav14d) * 10000) / 14;
+                    document.getElementById('card14dIncome').innerText = avg14d.toFixed(2) + ' 元';
+                } else {
+                    document.getElementById('card14dIncome').innerText = '需满14天记录';
+                }
+
+                // 4. 成立以来年化 (以首日净值作为基准或累计净值)
+                const startItem = currentHistory[0];
+                const days = Math.max(1, (new Date(latest.date) - new Date(startItem.date)) / (1000 * 3600 * 24));
+                const totalReturn = (latest.accum_nav - 1.0); // 累计净值减 1 为总收益率
+                if (days > 15) {
+                    const annualized = (Math.pow(1 + totalReturn, 365 / days) - 1) * 100;
+                    document.getElementById('cardAnnualized').innerText = annualized.toFixed(2) + '%';
+                } else {
+                    // 天数较短时采用单利折算
+                    const simpleAnnual = (totalReturn * (365 / Math.max(1, days))) * 100;
+                    document.getElementById('cardAnnualized').innerText = simpleAnnual.toFixed(2) + '%';
+                }
             }
 
+            // 渲染折线图
+            const dates = Array.from(new Set(fullData.map(d => d.date))).sort();
             let series = [];
+
             if (isCompare) {
-                const prods = Array.from(new Set(fullData.map(d => d.code)));
-                series = prods.map(p => {
+                series = myWatchlist.map(p => {
                     const map = {};
                     fullData.filter(x => x.code === p).forEach(x => map[x.date] = x.nav);
                     return {
@@ -132,17 +291,17 @@
                 });
             } else {
                 const map = {};
-                currentList.forEach(x => map[x.date] = x.nav);
+                currentHistory.forEach(x => map[x.date] = x.nav);
                 series = [{
-                    name: currentCode + ' 单位净值',
+                    name: currentCode,
                     type: 'line',
                     smooth: true,
                     data: dates.map(d => map[d] !== undefined ? map[d] : null),
                     lineStyle: { width: 3, color: '#0284c7' },
                     areaStyle: {
                         color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-                            { offset: 0, color: 'rgba(2,132,199,0.25)' },
-                            { offset: 1, color: 'rgba(2,132,199,0.00)' }
+                            { offset: 0, color: 'rgba(2,132,199,0.2)' },
+                            { offset: 1, color: 'rgba(2,132,199,0.0)' }
                         ])
                     }
                 }];
@@ -154,7 +313,6 @@
                 grid: { left: '4%', right: '4%', bottom: isCompare ? '14%' : '8%', top: '8%', containLabel: true },
                 xAxis: { type: 'category', boundaryGap: false, data: dates },
                 yAxis: { type: 'value', scale: true, splitLine: { lineStyle: { type: 'dashed' } } },
-                dataZoom: [{ type: 'inside', start: 0, end: 100 }],
                 series: series
             }, true);
         }
