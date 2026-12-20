@@ -3,95 +3,129 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>中行理财净值与收益率全功能看板</title>
+    <title>中行理财观测站 - 净值与收益多维监控</title>
     <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
     <style>
-        :root { --primary: #0284c7; --up: #e11d48; --down: #16a34a; --bg: #f8fafc; --card: #ffffff; }
-        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 12px; background: var(--bg); color: #0f172a; }
-        .container { max-width: 1100px; margin: 0 auto; }
-        .box { background: var(--card); border-radius: 12px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); margin-bottom: 12px; }
-        .header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
-        .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-        select, input { padding: 7px 10px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 13px; outline: none; }
-        .btn { padding: 7px 12px; border-radius: 8px; border: none; font-size: 13px; font-weight: 500; cursor: pointer; }
-        .btn-primary { background: var(--primary); color: #fff; }
-        .btn-danger { background: #fee2e2; color: #b91c1c; }
-        .grid-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 12px; }
-        .stat-card { background: var(--card); padding: 12px 14px; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
-        .stat-title { font-size: 12px; color: #64748b; margin-bottom: 4px; }
-        .stat-val { font-size: 18px; font-weight: 700; color: #0f172a; }
-        .stat-sub { font-size: 11px; color: #94a3b8; margin-top: 3px; }
-        #chart { width: 100%; height: 420px; }
-        .tag { font-size: 12px; color: #0369a1; background: #e0f2fe; padding: 3px 8px; border-radius: 99px; }
-        .search-res { position: absolute; z-index: 100; background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); max-height: 200px; overflow-y: auto; width: 280px; }
-        .search-item { padding: 8px 12px; font-size: 12px; cursor: pointer; border-bottom: 1px solid #f1f5f9; }
-        .search-item:hover { background: #f0f9ff; }
+        :root {
+            --theme-bg: #fdfbf7;
+            --card-bg: #ffffff;
+            --primary: #92400e;
+            --accent: #b45309;
+            --up: #b91c1c;
+            --down: #15803d;
+            --border: #f3ede2;
+            --table-hover: #fffbeb;
+            --text-main: #292524;
+            --text-muted: #78716c;
+        }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 14px; background: var(--theme-bg); color: var(--text-main); }
+        .container { max-width: 1200px; margin: 0 auto; }
+        .box { background: var(--card-bg); border-radius: 12px; padding: 16px; box-shadow: 0 1px 4px rgba(0,0,0,0.04); border: 1px solid var(--border); margin-bottom: 14px; }
+        
+        /* 顶部导航与搜索栏 */
+        .top-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+        .brand { display: flex; align-items: center; gap: 8px; }
+        .badge { background: #fef3c7; color: #b45309; font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 4px; }
+        .search-wrap { position: relative; display: flex; gap: 8px; }
+        input[type="text"] { padding: 8px 12px; border-radius: 8px; border: 1px solid #d6d3d1; font-size: 13px; width: 240px; outline: none; }
+        input[type="text"]:focus { border-color: var(--accent); }
+        .btn { padding: 8px 14px; border-radius: 8px; border: none; font-size: 13px; font-weight: 600; cursor: pointer; transition: opacity 0.2s; }
+        .btn-add { background: var(--primary); color: #fff; }
+        .search-res { position: absolute; top: 40px; left: 0; z-index: 99; background: #fff; border: 1px solid #e7e5e4; border-radius: 8px; box-shadow: 0 8px 16px rgba(0,0,0,0.08); width: 320px; max-height: 240px; overflow-y: auto; }
+        .search-item { padding: 10px 12px; font-size: 12px; cursor: pointer; border-bottom: 1px solid #f5f5f4; }
+        .search-item:hover { background: #fef3c7; }
+
+        /* 观测表格样式（参考截图） */
+        .table-wrap { overflow-x: auto; margin-top: 6px; }
+        table { width: 100%; border-collapse: collapse; text-align: right; font-size: 13px; white-space: nowrap; }
+        th { background: #faf8f5; color: var(--text-muted); font-weight: 600; padding: 12px 10px; border-bottom: 2px solid var(--border); cursor: pointer; user-select: none; }
+        th:hover { color: var(--primary); }
+        th.text-left, td.text-left { text-align: left; }
+        td { padding: 12px 10px; border-bottom: 1px solid var(--border); }
+        tbody tr { cursor: pointer; transition: background 0.15s; }
+        tbody tr:hover { background: var(--table-hover); }
+        tr.active-row { background: #fef3c7 !important; font-weight: 600; }
+
+        /* 数值高亮与徽标 */
+        .val-strong { font-weight: 700; color: #9a3412; }
+        .star-btn { color: #f59e0b; font-size: 16px; margin-right: 6px; }
+        .code-tag { font-size: 11px; color: #78716c; background: #f5f5f4; padding: 2px 5px; border-radius: 4px; margin-left: 4px; }
+        .sort-icon { font-size: 11px; margin-left: 2px; }
+
+        /* 走势卡片区 */
+        .chart-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+        .stat-pills { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+        .pill { background: #faf8f5; border: 1px solid var(--border); border-radius: 8px; padding: 8px 14px; font-size: 12px; }
+        .pill-num { font-size: 15px; font-weight: 700; color: var(--text-main); margin-top: 2px; }
+        #chart { width: 100%; height: 380px; }
     </style>
 </head>
 <body>
     <div class="container">
-        <!-- 顶栏：自选切换与搜索新增 -->
-        <div class="box header">
-            <div>
-                <h2 style="margin:0 0 4px 0; font-size: 18px;">中行理财净值收益看板</h2>
-                <span class="tag" id="syncStatus">加载中...</span>
+        <!-- 顶栏与搜索 -->
+        <div class="box top-bar">
+            <div class="brand">
+                <span style="font-size: 18px; font-weight: 800; color: var(--primary);">理财观测站</span>
+                <span class="badge">自选看板</span>
+                <span style="font-size: 12px; color: var(--text-muted);" id="dataCount">共 0 笔产品</span>
             </div>
-            <div class="controls" style="position: relative;">
-                <input type="text" id="searchInput" placeholder="搜代码/名称加自选..." autocomplete="off">
-                <button class="btn btn-primary" id="searchBtn">添加</button>
+            <div class="search-wrap">
+                <input type="text" id="searchInput" placeholder="搜索代码 / 产品名称加自选..." autocomplete="off">
+                <button class="btn btn-add" id="addBtn">添加</button>
                 <div id="searchDropdown" class="search-res" style="display:none;"></div>
-                
-                <span style="color:#cbd5e1;">|</span>
-                
-                <label for="prodSelect" style="font-size: 13px;">查看自选：</label>
-                <select id="prodSelect"></select>
-                <button class="btn btn-danger" id="delBtn" title="移出自选">移出</button>
             </div>
         </div>
 
-        <!-- 专业指标卡片区 -->
-        <div class="grid-cards">
-            <div class="stat-card">
-                <div class="stat-title">当日单位净值</div>
-                <div class="stat-val" id="cardNav" style="color: var(--up);">-</div>
-                <div class="stat-sub" id="cardDate">净值日期: -</div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-title">当日万份收益 (元)</div>
-                <div class="stat-val" id="cardDailyIncome">-</div>
-                <div class="stat-sub">1万元持有当日产出</div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-title">7日万份日均收益</div>
-                <div class="stat-val" id="card7dIncome">-</div>
-                <div class="stat-sub">近7日日均万元收益</div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-title">14日万份日均收益</div>
-                <div class="stat-val" id="card14dIncome">-</div>
-                <div class="stat-sub">近两周日均万元收益</div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-title">成立以来年化收益</div>
-                <div class="stat-val" id="cardAnnualized">-</div>
-                <div class="stat-sub">累计净值折合年化</div>
-            </div>
-        </div>
-
-        <!-- 折线走势图区 -->
+        <!-- 理财数据多维观测表 -->
         <div class="box">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                <span style="font-size: 14px; font-weight: 600;" id="chartTitle">净值历史走势</span>
-                <label style="font-size: 13px; cursor: pointer;">
-                    <input type="checkbox" id="compareAll"> 全览自选对比
-                </label>
+            <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 8px;">
+                💡 点击列头可进行升/降序排序；点击任意一行可在下方查看走势曲线。
             </div>
+            <div class="table-wrap">
+                <table id="dataTable">
+                    <thead>
+                        <tr>
+                            <th class="text-left" onclick="sortTable('name')">产品名称 <span class="sort-icon">⇅</span></th>
+                            <th onclick="sortTable('nav')">当日净值 <span class="sort-icon">⇅</span></th>
+                            <th onclick="sortTable('dailyIncome')">当日万份收益 <span style="font-size:11px;color:#a8a29e;">(元)</span> <span class="sort-icon">▼</span></th>
+                            <th onclick="sortTable('avg7d')">7日日均 <span style="font-size:11px;color:#a8a29e;">(元/万份)</span> <span class="sort-icon">⇅</span></th>
+                            <th onclick="sortTable('avg14d')">14日日均 <span style="font-size:11px;color:#a8a29e;">(元/万份)</span> <span class="sort-icon">⇅</span></th>
+                            <th onclick="sortTable('ann7d')">7日年化 <span class="sort-icon">⇅</span></th>
+                            <th onclick="sortTable('ann14d')">14日年化 <span class="sort-icon">⇅</span></th>
+                            <th onclick="sortTable('annualized')">成立以来年化 <span class="sort-icon">⇅</span></th>
+                            <th style="text-align:center;">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody">
+                        <tr><td colspan="9" style="text-align:center; padding: 20px; color:#a8a29e;">数据加载中...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 联动图表详情区 -->
+        <div class="box" id="chartSection">
+            <div class="chart-header">
+                <div>
+                    <span style="font-size: 16px; font-weight: 700;" id="currentTitle">-</span>
+                    <span class="code-tag" id="currentCode">-</span>
+                </div>
+                <div style="font-size: 12px; color: var(--text-muted);" id="latestDate">净值日期: -</div>
+            </div>
+
+            <div class="stat-pills" id="detailPills">
+                <div class="pill"><div>最新净值</div><div class="pill-num" id="pillNav" style="color:var(--up);">-</div></div>
+                <div class="pill"><div>当日万份产出</div><div class="pill-num" id="pillIncome">-</div></div>
+                <div class="pill"><div>7日年化收益</div><div class="pill-num" id="pill7d">-</div></div>
+                <div class="pill"><div>14日年化收益</div><div class="pill-num" id="pill14d">-</div></div>
+                <div class="pill"><div>成立以来年化</div><div class="pill-num" id="pillAnnual">-</div></div>
+            </div>
+
             <div id="chart"></div>
         </div>
     </div>
 
     <script>
-        // 初始自选产品种子列表
         const DEFAULT_WATCHLIST = [
             "109064V", "122512D", "5811226597", "5811226733", "5811226814",
             "AF266842G", "CYQESGYXGS14DA", "CYQWFCZ60D1A", "CYQWFZDJQ14D2A",
@@ -102,219 +136,235 @@
 
         let fullData = [];
         let myWatchlist = [];
+        let activeCode = null;
         let chartInstance = null;
+        let sortField = 'dailyIncome';
+        let sortAsc = false;
 
-        // 初始化读取自选列表 (localStorage)
         function loadWatchlist() {
-            const stored = localStorage.getItem('boc_watchlist');
-            myWatchlist = stored ? JSON.parse(stored) : [...DEFAULT_WATCHLIST];
+            const local = localStorage.getItem('boc_watch');
+            myWatchlist = local ? JSON.parse(local) : [...DEFAULT_WATCHLIST];
         }
 
         function saveWatchlist() {
-            localStorage.setItem('boc_watchlist', JSON.stringify(myWatchlist));
+            localStorage.setItem('boc_watch', JSON.stringify(myWatchlist));
         }
 
-        // 加载数据
         fetch('data.json?t=' + new Date().getTime())
-            .then(res => res.json())
+            .then(r => r.json())
             .then(data => {
                 fullData = data;
                 loadWatchlist();
-                initApp();
-            })
-            .catch(() => {
-                document.getElementById('syncStatus').innerText = '数据读取异常，请检查爬虫';
+                initView();
             });
 
-        function initApp() {
-            renderWatchSelect();
-            initSearch();
+        // 指标核算器
+        function computeMetrics(code) {
+            const history = fullData.filter(d => d.code === code).sort((a,b) => a.date.localeCompare(b.date));
+            if (!history.length) return null;
 
+            const len = history.length;
+            const cur = history[len - 1];
+            const name = cur.name || code;
+            const nav = cur.nav;
+
+            // 1. 当日万份收益
+            let dailyIncome = 0;
+            if (len >= 2) {
+                const prev = history[len - 2].nav;
+                dailyIncome = ((nav - prev) / prev) * 10000;
+            }
+
+            // 2. 7日日均与7日年化
+            let avg7d = null, ann7d = null;
+            if (len >= 7) {
+                const nav7 = history[len - 7].nav;
+                const r7 = (nav - nav7) / nav7;
+                avg7d = (r7 * 10000) / 7;
+                ann7d = (r7 * (365 / 7)) * 100;
+            }
+
+            // 3. 14日日均与14日年化
+            let avg14d = null, ann14d = null;
+            if (len >= 14) {
+                const nav14 = history[len - 14].nav;
+                const r14 = (nav - nav14) / nav14;
+                avg14d = (r14 * 10000) / 14;
+                ann14d = (r14 * (365 / 14)) * 100;
+            }
+
+            // 4. 成立以来年化
+            const start = history[0];
+            const days = Math.max(1, (new Date(cur.date) - new Date(start.date)) / (1000*3600*24));
+            const totalR = (cur.accum_nav || nav) - 1.0;
+            let annualized = 0;
+            if (days > 15) {
+                annualized = (Math.pow(1 + totalR, 365 / days) - 1) * 100;
+            } else {
+                annualized = (totalR * (365 / days)) * 100;
+            }
+
+            return {
+                code, name, date: cur.date, nav,
+                dailyIncome, avg7d, avg14d, ann7d, ann14d, annualized,
+                history
+            };
+        }
+
+        function initView() {
             chartInstance = echarts.init(document.getElementById('chart'));
             window.addEventListener('resize', () => chartInstance.resize());
 
-            document.getElementById('prodSelect').addEventListener('change', renderDetailAndChart);
-            document.getElementById('compareAll').addEventListener('change', renderDetailAndChart);
-            document.getElementById('delBtn').addEventListener('click', deleteCurrent);
+            initSearch();
+            renderTable();
 
-            renderDetailAndChart();
+            if (myWatchlist.length > 0) {
+                selectProduct(myWatchlist[0]);
+            }
         }
 
-        // 渲染自选下拉菜单
-        function renderWatchSelect() {
-            const select = document.getElementById('prodSelect');
-            select.innerHTML = '';
-            
-            myWatchlist.forEach(code => {
-                const opt = document.createElement('option');
-                opt.value = code;
-                const sample = fullData.find(d => d.code === code);
-                opt.innerText = sample ? `${code} - ${sample.name.slice(0, 10)}` : code;
-                select.appendChild(opt);
+        function renderTable() {
+            const list = myWatchlist.map(c => computeMetrics(c)).filter(Boolean);
+
+            // 排序逻辑
+            list.sort((a, b) => {
+                let va = a[sortField] !== null ? a[sortField] : -99999;
+                let vb = b[sortField] !== null ? b[sortField] : -99999;
+                if (typeof va === 'string') return sortAsc ? va.localeCompare(vb) : vb.localeCompare(va);
+                return sortAsc ? va - vb : vb - va;
             });
 
-            document.getElementById('syncStatus').innerText = `自选监控: ${myWatchlist.length} 只`;
+            document.getElementById('dataCount').innerText = `已选 ${list.length} 只标的`;
+
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '';
+
+            list.forEach(item => {
+                const tr = document.createElement('tr');
+                if (item.code === activeCode) tr.className = 'active-row';
+                tr.onclick = () => selectProduct(item.code);
+
+                const fmtNum = (v, digits=4) => v !== null ? Number(v).toFixed(digits) : '<span style="color:#cbd5e1;">-</span>';
+                const fmtPct = (v) => v !== null ? Number(v).toFixed(2) + '%' : '<span style="color:#cbd5e1;">-</span>';
+
+                tr.innerHTML = `
+                    <td class="text-left">
+                        <span class="star-btn">★</span>
+                        <span>${item.name}</span>
+                        <span class="code-tag">${item.code}</span>
+                    </td>
+                    <td><b>${fmtNum(item.nav, 4)}</b></td>
+                    <td class="val-strong">${fmtNum(item.dailyIncome, 4)}</td>
+                    <td>${fmtNum(item.avg7d, 4)}</td>
+                    <td>${fmtNum(item.avg14d, 4)}</td>
+                    <td style="color:${item.ann7d >= 0 ? 'var(--up)': 'var(--down)'}">${fmtPct(item.ann7d)}</td>
+                    <td style="color:${item.ann14d >= 0 ? 'var(--up)': 'var(--down)'}">${fmtPct(item.ann14d)}</td>
+                    <td><b>${fmtPct(item.annualized)}</b></td>
+                    <td style="text-align:center;">
+                        <button class="btn" style="background:#fee2e2;color:#b91c1c;padding:4px 8px;font-size:11px;" onclick="removeWatch('${item.code}', event)">移出</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
         }
 
-        // 搜索与添加模块
+        function selectProduct(code) {
+            activeCode = code;
+            renderTable();
+
+            const m = computeMetrics(code);
+            if (!m) return;
+
+            document.getElementById('currentTitle').innerText = m.name;
+            document.getElementById('currentCode').innerText = m.code;
+            document.getElementById('latestDate').innerText = '净值日期: ' + m.date;
+
+            document.getElementById('pillNav').innerText = m.nav.toFixed(4);
+            document.getElementById('pillIncome').innerText = (m.dailyIncome >= 0 ? '+' : '') + m.dailyIncome.toFixed(2) + ' 元';
+            document.getElementById('pill7d').innerText = m.ann7d !== null ? m.ann7d.toFixed(2) + '%' : '积累中';
+            document.getElementById('pill14d').innerText = m.ann14d !== null ? m.ann14d.toFixed(2) + '%' : '积累中';
+            document.getElementById('pillAnnual').innerText = m.annualized.toFixed(2) + '%';
+
+            // 绘制当前产品的独立净值折线图
+            const dates = m.history.map(d => d.date);
+            const navs = m.history.map(d => d.nav);
+
+            chartInstance.setOption({
+                tooltip: { trigger: 'axis', formatter: '{b}<br/>单位净值: <b>{c}</b>' },
+                grid: { left: '4%', right: '3%', top: '10%', bottom: '10%', containLabel: true },
+                xAxis: { type: 'category', data: dates, boundaryGap: false },
+                yAxis: { type: 'value', scale: true, splitLine: { lineStyle: { type: 'dashed', color: '#f3ede2' } } },
+                series: [{
+                    name: m.name,
+                    type: 'line',
+                    data: navs,
+                    smooth: true,
+                    showSymbol: navs.length < 15,
+                    lineStyle: { width: 3, color: '#b45309' },
+                    areaStyle: {
+                        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                            { offset: 0, color: 'rgba(180, 83, 9, 0.25)' },
+                            { offset: 1, color: 'rgba(180, 83, 9, 0.0)' }
+                        ])
+                    }
+                }]
+            }, true);
+        }
+
+        function sortTable(field) {
+            if (sortField === field) {
+                sortAsc = !sortAsc;
+            } else {
+                sortField = field;
+                sortAsc = false;
+            }
+            renderTable();
+        }
+
+        function removeWatch(code, e) {
+            e.stopPropagation();
+            if (myWatchlist.length <= 1) return alert('至少保留 1 只理财产品');
+            myWatchlist = myWatchlist.filter(c => c !== code);
+            saveWatchlist();
+            if (activeCode === code) activeCode = myWatchlist[0];
+            renderTable();
+            if (activeCode) selectProduct(activeCode);
+        }
+
         function initSearch() {
             const input = document.getElementById('searchInput');
             const dropdown = document.getElementById('searchDropdown');
 
-            // 提取大底库中所有不重复的产品
-            const allProductsMap = {};
-            fullData.forEach(d => {
-                if (!allProductsMap[d.code]) allProductsMap[d.code] = d.name;
-            });
+            const allMap = {};
+            fullData.forEach(d => { if (!allMap[d.code]) allMap[d.code] = d.name; });
 
             input.addEventListener('input', () => {
-                const kw = input.value.trim().toUpperCase();
+                const val = input.value.trim().toUpperCase();
                 dropdown.innerHTML = '';
-                if (!kw) { dropdown.style.display = 'none'; return; }
+                if (!val) { dropdown.style.display = 'none'; return; }
 
-                const matches = Object.keys(allProductsMap).filter(code => 
-                    code.includes(kw) || allProductsMap[code].includes(kw)
-                ).slice(0, 8);
-
-                if (matches.length > 0) {
-                    matches.forEach(code => {
-                        const item = document.createElement('div');
-                        item.className = 'search-item';
-                        item.innerText = `${code} (${allProductsMap[code]})`;
-                        item.onclick = () => {
-                            addWatch(code);
+                const matched = Object.keys(allMap).filter(k => k.includes(val) || allMap[k].includes(val)).slice(0, 8);
+                if (matched.length) {
+                    matched.forEach(code => {
+                        const div = document.createElement('div');
+                        div.className = 'search-item';
+                        div.innerHTML = `<b>${code}</b> - ${allMap[code]}`;
+                        div.onclick = () => {
+                            if (!myWatchlist.includes(code)) {
+                                myWatchlist.unshift(code);
+                                saveWatchlist();
+                            }
+                            selectProduct(code);
                             dropdown.style.display = 'none';
                             input.value = '';
                         };
-                        dropdown.appendChild(item);
+                        dropdown.appendChild(div);
                     });
                     dropdown.style.display = 'block';
                 } else {
                     dropdown.style.display = 'none';
                 }
             });
-        }
-
-        function addWatch(code) {
-            if (!myWatchlist.includes(code)) {
-                myWatchlist.unshift(code);
-                saveWatchlist();
-                renderWatchSelect();
-                document.getElementById('prodSelect').value = code;
-                renderDetailAndChart();
-            }
-        }
-
-        function deleteCurrent() {
-            const current = document.getElementById('prodSelect').value;
-            if (myWatchlist.length <= 1) {
-                alert('自选列表至少保留 1 只产品');
-                return;
-            }
-            myWatchlist = myWatchlist.filter(c => c !== current);
-            saveWatchlist();
-            renderWatchSelect();
-            renderDetailAndChart();
-        }
-
-        // 计算各项万份收益与年化指标
-        function renderDetailAndChart() {
-            const currentCode = document.getElementById('prodSelect').value;
-            const isCompare = document.getElementById('compareAll').checked;
-            const currentHistory = fullData.filter(d => d.code === currentCode).sort((a, b) => a.date.localeCompare(b.date));
-
-            if (currentHistory.length > 0) {
-                const len = currentHistory.length;
-                const latest = currentHistory[len - 1];
-                const nav = latest.nav;
-
-                document.getElementById('cardNav').innerText = Number(nav).toFixed(4);
-                document.getElementById('cardDate').innerText = '净值日期: ' + latest.date;
-
-                // 1. 当日万份收益 = (当日净值 - 前一日净值) / 前一日净值 * 10000
-                if (len >= 2) {
-                    const prevNav = currentHistory[len - 2].nav;
-                    const dailyIncome = ((nav - prevNav) / prevNav) * 10000;
-                    document.getElementById('cardDailyIncome').innerText = (dailyIncome >= 0 ? '+' : '') + dailyIncome.toFixed(2) + ' 元';
-                    document.getElementById('cardDailyIncome').style.color = dailyIncome >= 0 ? 'var(--up)' : 'var(--down)';
-                } else {
-                    document.getElementById('cardDailyIncome').innerText = '积累中...';
-                }
-
-                // 2. 7日万份日均收益
-                if (len >= 7) {
-                    const nav7d = currentHistory[len - 7].nav;
-                    const avg7d = (((nav - nav7d) / nav7d) * 10000) / 7;
-                    document.getElementById('card7dIncome').innerText = avg7d.toFixed(2) + ' 元';
-                } else {
-                    document.getElementById('card7dIncome').innerText = '需满7天记录';
-                }
-
-                // 3. 14日万份日均收益
-                if (len >= 14) {
-                    const nav14d = currentHistory[len - 14].nav;
-                    const avg14d = (((nav - nav14d) / nav14d) * 10000) / 14;
-                    document.getElementById('card14dIncome').innerText = avg14d.toFixed(2) + ' 元';
-                } else {
-                    document.getElementById('card14dIncome').innerText = '需满14天记录';
-                }
-
-                // 4. 成立以来年化 (以首日净值作为基准或累计净值)
-                const startItem = currentHistory[0];
-                const days = Math.max(1, (new Date(latest.date) - new Date(startItem.date)) / (1000 * 3600 * 24));
-                const totalReturn = (latest.accum_nav - 1.0); // 累计净值减 1 为总收益率
-                if (days > 15) {
-                    const annualized = (Math.pow(1 + totalReturn, 365 / days) - 1) * 100;
-                    document.getElementById('cardAnnualized').innerText = annualized.toFixed(2) + '%';
-                } else {
-                    // 天数较短时采用单利折算
-                    const simpleAnnual = (totalReturn * (365 / Math.max(1, days))) * 100;
-                    document.getElementById('cardAnnualized').innerText = simpleAnnual.toFixed(2) + '%';
-                }
-            }
-
-            // 渲染折线图
-            const dates = Array.from(new Set(fullData.map(d => d.date))).sort();
-            let series = [];
-
-            if (isCompare) {
-                series = myWatchlist.map(p => {
-                    const map = {};
-                    fullData.filter(x => x.code === p).forEach(x => map[x.date] = x.nav);
-                    return {
-                        name: p,
-                        type: 'line',
-                        showSymbol: false,
-                        smooth: true,
-                        data: dates.map(d => map[d] !== undefined ? map[d] : null)
-                    };
-                });
-            } else {
-                const map = {};
-                currentHistory.forEach(x => map[x.date] = x.nav);
-                series = [{
-                    name: currentCode,
-                    type: 'line',
-                    smooth: true,
-                    data: dates.map(d => map[d] !== undefined ? map[d] : null),
-                    lineStyle: { width: 3, color: '#0284c7' },
-                    areaStyle: {
-                        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-                            { offset: 0, color: 'rgba(2,132,199,0.2)' },
-                            { offset: 1, color: 'rgba(2,132,199,0.0)' }
-                        ])
-                    }
-                }];
-            }
-
-            chartInstance.setOption({
-                tooltip: { trigger: 'axis' },
-                legend: isCompare ? { type: 'scroll', bottom: 0 } : { show: false },
-                grid: { left: '4%', right: '4%', bottom: isCompare ? '14%' : '8%', top: '8%', containLabel: true },
-                xAxis: { type: 'category', boundaryGap: false, data: dates },
-                yAxis: { type: 'value', scale: true, splitLine: { lineStyle: { type: 'dashed' } } },
-                series: series
-            }, true);
         }
     </script>
 </body>
