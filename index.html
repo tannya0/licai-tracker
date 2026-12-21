@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>中行理财观测站 - 历史净值与收益多维看板</title>
+    <title>中行理财观测站 - 历史净值与成立收益看板</title>
     <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
     <style>
         :root {
@@ -19,13 +19,12 @@
             --text-muted: #78716c;
         }
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 14px; background: var(--theme-bg); color: var(--text-main); }
-        .container { max-width: 1200px; margin: 0 auto; }
+        .container { max-width: 1280px; margin: 0 auto; }
         .box { background: var(--card-bg); border-radius: 12px; padding: 16px; box-shadow: 0 1px 4px rgba(0,0,0,0.04); border: 1px solid var(--border); margin-bottom: 14px; }
         
         .top-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
         .brand { display: flex; align-items: center; gap: 8px; }
         .badge { background: #fef3c7; color: #b45309; font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 4px; }
-        .search-wrap { display: flex; gap: 8px; }
         input[type="text"] { padding: 8px 12px; border-radius: 8px; border: 1px solid #d6d3d1; font-size: 13px; width: 220px; outline: none; }
         input[type="text"]:focus { border-color: var(--accent); }
 
@@ -58,20 +57,18 @@
                 <span class="badge">全历史对齐版</span>
                 <span style="font-size: 12px; color: var(--text-muted);" id="dataCount">加载中...</span>
             </div>
-            <div class="search-wrap">
-                <input type="text" id="filterInput" placeholder="快速筛选列表中的代码/名称..." oninput="filterTable()">
+            <div>
+                <input type="text" id="filterInput" placeholder="筛选代码 / 名称..." oninput="renderTable()">
             </div>
         </div>
 
         <div class="box">
-            <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 8px;">
-                💡 指标已按真实自然日跨度对齐历史净值；点击任意一行可展开历史收益走势图。
-            </div>
             <div class="table-wrap">
                 <table id="dataTable">
                     <thead>
                         <tr>
                             <th class="text-left" onclick="sortTable('name')">产品名称 <span class="sort-icon">⇅</span></th>
+                            <th onclick="sortTable('startDate')">成立日期 <span class="sort-icon">⇅</span></th>
                             <th onclick="sortTable('nav')">最新净值 <span class="sort-icon">⇅</span></th>
                             <th onclick="sortTable('dailyIncome')">当日万份收益 <span style="font-size:11px;color:#a8a29e;">(元)</span> <span class="sort-icon">▼</span></th>
                             <th onclick="sortTable('avg7d')">7日日均 <span style="font-size:11px;color:#a8a29e;">(元/万份)</span> <span class="sort-icon">⇅</span></th>
@@ -79,11 +76,11 @@
                             <th onclick="sortTable('ann7d')">7日年化 <span class="sort-icon">⇅</span></th>
                             <th onclick="sortTable('ann14d')">14日年化 <span class="sort-icon">⇅</span></th>
                             <th onclick="sortTable('annualized')">成立以来年化 <span class="sort-icon">⇅</span></th>
-                            <th onclick="sortTable('date')">最新公布日 <span class="sort-icon">⇅</span></th>
+                            <th onclick="sortTable('date')">最新净值日 <span class="sort-icon">⇅</span></th>
                         </tr>
                     </thead>
                     <tbody id="tableBody">
-                        <tr><td colspan="9" style="text-align:center; padding: 20px; color:#a8a29e;">数据加载中...</td></tr>
+                        <tr><td colspan="10" style="text-align:center; padding: 20px; color:#a8a29e;">数据加载中...</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -94,15 +91,16 @@
                 <div>
                     <span style="font-size: 16px; font-weight: 700;" id="currentTitle">-</span>
                     <span class="code-tag" id="currentCode">-</span>
+                    <span style="font-size:12px; color:var(--text-muted); margin-left:8px;" id="currentStartDate">成立日期: -</span>
                 </div>
-                <div style="font-size: 12px; color: var(--text-muted);" id="latestDate">净值日期: -</div>
+                <div style="font-size: 12px; color: var(--text-muted);" id="latestDate">净值公布日: -</div>
             </div>
 
             <div class="stat-pills">
                 <div class="pill"><div>最新净值</div><div class="pill-num" id="pillNav" style="color:var(--up);">-</div></div>
-                <div class="pill"><div>当日万份产出</div><div class="pill-num" id="pillIncome">-</div></div>
-                <div class="pill"><div>7日年化收益</div><div class="pill-num" id="pill7d">-</div></div>
-                <div class="pill"><div>14日年化收益</div><div class="pill-num" id="pill14d">-</div></div>
+                <div class="pill"><div>当日万份收益</div><div class="pill-num" id="pillIncome">-</div></div>
+                <div class="pill"><div>7日年化收益率</div><div class="pill-num" id="pill7d">-</div></div>
+                <div class="pill"><div>14日年化收益率</div><div class="pill-num" id="pill14d">-</div></div>
                 <div class="pill"><div>成立以来真实年化</div><div class="pill-num" id="pillAnnual">-</div></div>
             </div>
 
@@ -133,7 +131,6 @@
                 initView();
             });
 
-        // 在历史时间轴中查找距离当前自然日为 targetDays 天的最接近基准记录
         function findHistoricalBase(history, targetDays) {
             if (history.length < 2) return null;
             const latestDate = new Date(history[history.length - 1].date);
@@ -143,8 +140,7 @@
             let minDiff = Infinity;
 
             for (let i = 0; i < history.length - 1; i++) {
-                const itemTime = new Date(history[i].date).getTime();
-                const diff = Math.abs(itemTime - targetTime);
+                const diff = Math.abs(new Date(history[i].date).getTime() - targetTime);
                 if (diff < minDiff) {
                     minDiff = diff;
                     closest = history[i];
@@ -163,16 +159,18 @@
             const nav = cur.nav;
             const curDate = new Date(cur.date);
 
-            // 1. 当日万份收益：(NAV_t - NAV_{t-1}) / NAV_{t-1} * 10000
+            // 获取明确的成立日期
+            const startDate = cur.start_date || history[0].date;
+            const startDateTime = new Date(startDate);
+
+            // 1. 当日万份收益
             let dailyIncome = null;
             if (len >= 2) {
                 const prev = history[len - 2].nav;
-                if (prev > 0) {
-                    dailyIncome = ((nav - prev) / prev) * 10000;
-                }
+                if (prev > 0) dailyIncome = ((nav - prev) / prev) * 10000;
             }
 
-            // 2. 7日日均与年化（回溯 7 天）
+            // 2. 7日日均与年化
             let avg7d = null, ann7d = null;
             const base7 = findHistoricalBase(history, 7);
             if (base7 && base7.nav > 0) {
@@ -182,7 +180,7 @@
                 ann7d = (r7 * (365 / days7)) * 100;
             }
 
-            // 3. 14日日均与年化（回溯 14 天）
+            // 3. 14日日均与年化
             let avg14d = null, ann14d = null;
             const base14 = findHistoricalBase(history, 14);
             if (base14 && base14.nav > 0) {
@@ -192,21 +190,21 @@
                 ann14d = (r14 * (365 / days14)) * 100;
             }
 
-            // 4. 成立以来年化
-            const start = history[0];
-            const daysSinceLaunch = Math.max(1, Math.round((curDate - new Date(start.date)) / (24 * 3600 * 1000)));
-            const baseNav = start.nav > 0 ? start.nav : 1.0;
-            const totalReturn = (nav - baseNav) / baseNav;
-
+            // 4. 成立以来真实年化：对比发行净值1.0000（或累计净值）及真实存续天数
+            const actualDays = Math.max(1, Math.round((curDate - startDateTime) / (24 * 3600 * 1000)));
+            const baseNav = (cur.accum_nav && cur.accum_nav > 0) ? cur.accum_nav : (history[0].nav || 1.0);
+            
+            // 累计总收益率 = (最新累计净值 - 1.0) / 1.0
+            const totalReturn = baseNav - 1.0;
             let annualized = null;
-            if (daysSinceLaunch >= 7) {
-                annualized = (totalReturn * (365 / daysSinceLaunch)) * 100;
+            if (actualDays > 0) {
+                annualized = (totalReturn * (365 / actualDays)) * 100;
             }
 
             return {
-                code, name, date: cur.date, nav,
+                code, name, date: cur.date, nav, startDate,
                 dailyIncome, avg7d, avg14d, ann7d, ann14d, annualized,
-                daysSinceLaunch, history
+                actualDays, history
             };
         }
 
@@ -251,6 +249,7 @@
                         <span style="font-weight:600;">${item.name}</span>
                         <span class="code-tag">${item.code}</span>
                     </td>
+                    <td style="color:#78716c; font-size:12px;">${item.startDate}</td>
                     <td class="val-strong">${fmtNum(item.nav, 4)}</td>
                     <td style="color:${item.dailyIncome >= 0 ? 'var(--up)' : 'var(--down)'}; font-weight:700;">
                         ${item.dailyIncome !== null ? (item.dailyIncome >= 0 ? '+' : '') + item.dailyIncome.toFixed(4) : '-'}
@@ -259,7 +258,7 @@
                     <td>${fmtNum(item.avg14d, 4)}</td>
                     <td style="color:${item.ann7d >= 0 ? 'var(--up)' : 'var(--down)'};">${fmtPct(item.ann7d)}</td>
                     <td style="color:${item.ann14d >= 0 ? 'var(--up)' : 'var(--down)'};">${fmtPct(item.ann14d)}</td>
-                    <td style="font-weight:700; color:var(--primary);">${item.annualized !== null ? fmtPct(item.annualized) : (item.daysSinceLaunch < 7 ? '<span style="color:#a8a29e;font-size:11px;">刚成立</span>' : '-')}</td>
+                    <td style="font-weight:700; color:var(--primary);">${fmtPct(item.annualized)}</td>
                     <td style="font-size:12px; color:var(--text-muted);">${item.date}</td>
                 `;
                 tbody.appendChild(tr);
@@ -276,10 +275,6 @@
             renderTable();
         }
 
-        function filterTable() {
-            renderTable();
-        }
-
         function selectProduct(code) {
             activeCode = code;
             renderTable();
@@ -289,7 +284,8 @@
 
             document.getElementById('currentTitle').innerText = p.name;
             document.getElementById('currentCode').innerText = p.code;
-            document.getElementById('latestDate').innerText = '最新净值公布日: ' + p.date;
+            document.getElementById('currentStartDate').innerText = '成立日期: ' + p.startDate;
+            document.getElementById('latestDate').innerText = '净值公布日: ' + p.date;
 
             document.getElementById('pillNav').innerText = p.nav.toFixed(4);
             document.getElementById('pillIncome').innerText = p.dailyIncome !== null ? (p.dailyIncome >= 0 ? '+' : '') + p.dailyIncome.toFixed(4) + ' 元' : '-';
@@ -297,20 +293,20 @@
             document.getElementById('pill14d').innerText = p.ann14d !== null ? p.ann14d.toFixed(2) + '%' : '-';
             document.getElementById('pillAnnual').innerText = p.annualized !== null ? p.annualized.toFixed(2) + '%' : '-';
 
-            const dates = p.history.map(d => d.date);
-            const navs = p.history.map(d => d.nav);
+            const dates = p.history.map(h => h.date);
+            const navs = p.history.map(h => h.nav);
 
             chartInstance.setOption({
-                tooltip: { trigger: 'axis' },
-                grid: { left: '3%', right: '4%', bottom: '8%', top: '10%', containLabel: true },
+                tooltip: { trigger: 'axis', formatter: '{b}<br/>单位净值: <b>{c}</b>' },
+                grid: { left: '1%', right: '2%', top: '10%', bottom: '8%', containLabel: true },
                 xAxis: { type: 'category', data: dates, boundaryGap: false },
-                yAxis: { type: 'value', scale: true },
+                yAxis: { type: 'value', scale: true, splitLine: { lineStyle: { color: '#f5f5f4' } } },
                 series: [{
                     name: '单位净值',
                     type: 'line',
+                    data: navs,
                     smooth: true,
                     showSymbol: false,
-                    data: navs,
                     itemStyle: { color: '#b45309' },
                     areaStyle: {
                         color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
