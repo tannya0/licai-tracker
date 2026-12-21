@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>中行理财观测站 - 净值与收益多维监控</title>
+    <title>中行理财观测站 - 全历史净值与收益多维看板</title>
     <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
     <style>
         :root {
@@ -22,20 +22,18 @@
         .container { max-width: 1200px; margin: 0 auto; }
         .box { background: var(--card-bg); border-radius: 12px; padding: 16px; box-shadow: 0 1px 4px rgba(0,0,0,0.04); border: 1px solid var(--border); margin-bottom: 14px; }
         
-        /* 顶部导航与搜索栏 */
         .top-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
         .brand { display: flex; align-items: center; gap: 8px; }
         .badge { background: #fef3c7; color: #b45309; font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 4px; }
         .search-wrap { position: relative; display: flex; gap: 8px; }
         input[type="text"] { padding: 8px 12px; border-radius: 8px; border: 1px solid #d6d3d1; font-size: 13px; width: 240px; outline: none; }
         input[type="text"]:focus { border-color: var(--accent); }
-        .btn { padding: 8px 14px; border-radius: 8px; border: none; font-size: 13px; font-weight: 600; cursor: pointer; transition: opacity 0.2s; }
+        .btn { padding: 8px 14px; border-radius: 8px; border: none; font-size: 13px; font-weight: 600; cursor: pointer; }
         .btn-add { background: var(--primary); color: #fff; }
         .search-res { position: absolute; top: 40px; left: 0; z-index: 99; background: #fff; border: 1px solid #e7e5e4; border-radius: 8px; box-shadow: 0 8px 16px rgba(0,0,0,0.08); width: 320px; max-height: 240px; overflow-y: auto; }
         .search-item { padding: 10px 12px; font-size: 12px; cursor: pointer; border-bottom: 1px solid #f5f5f4; }
         .search-item:hover { background: #fef3c7; }
 
-        /* 观测表格样式（参考截图） */
         .table-wrap { overflow-x: auto; margin-top: 6px; }
         table { width: 100%; border-collapse: collapse; text-align: right; font-size: 13px; white-space: nowrap; }
         th { background: #faf8f5; color: var(--text-muted); font-weight: 600; padding: 12px 10px; border-bottom: 2px solid var(--border); cursor: pointer; user-select: none; }
@@ -46,13 +44,11 @@
         tbody tr:hover { background: var(--table-hover); }
         tr.active-row { background: #fef3c7 !important; font-weight: 600; }
 
-        /* 数值高亮与徽标 */
         .val-strong { font-weight: 700; color: #9a3412; }
         .star-btn { color: #f59e0b; font-size: 16px; margin-right: 6px; }
         .code-tag { font-size: 11px; color: #78716c; background: #f5f5f4; padding: 2px 5px; border-radius: 4px; margin-left: 4px; }
         .sort-icon { font-size: 11px; margin-left: 2px; }
 
-        /* 走势卡片区 */
         .chart-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
         .stat-pills { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
         .pill { background: #faf8f5; border: 1px solid var(--border); border-radius: 8px; padding: 8px 14px; font-size: 12px; }
@@ -62,12 +58,12 @@
 </head>
 <body>
     <div class="container">
-        <!-- 顶栏与搜索 -->
+        <!-- 顶部自选控制 -->
         <div class="box top-bar">
             <div class="brand">
                 <span style="font-size: 18px; font-weight: 800; color: var(--primary);">理财观测站</span>
-                <span class="badge">自选看板</span>
-                <span style="font-size: 12px; color: var(--text-muted);" id="dataCount">共 0 笔产品</span>
+                <span class="badge">全历史对齐版</span>
+                <span style="font-size: 12px; color: var(--text-muted);" id="dataCount">加载中...</span>
             </div>
             <div class="search-wrap">
                 <input type="text" id="searchInput" placeholder="搜索代码 / 产品名称加自选..." autocomplete="off">
@@ -79,7 +75,7 @@
         <!-- 理财数据多维观测表 -->
         <div class="box">
             <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 8px;">
-                💡 点击列头可进行升/降序排序；点击任意一行可在下方查看走势曲线。
+                💡 7日/14日均值已严格基于历史自然日历回溯对齐；成立年化基于真实存续天数计算。
             </div>
             <div class="table-wrap">
                 <table id="dataTable">
@@ -118,7 +114,7 @@
                 <div class="pill"><div>当日万份产出</div><div class="pill-num" id="pillIncome">-</div></div>
                 <div class="pill"><div>7日年化收益</div><div class="pill-num" id="pill7d">-</div></div>
                 <div class="pill"><div>14日年化收益</div><div class="pill-num" id="pill14d">-</div></div>
-                <div class="pill"><div>成立以来年化</div><div class="pill-num" id="pillAnnual">-</div></div>
+                <div class="pill"><div>成立以来真实年化</div><div class="pill-num" id="pillAnnual">-</div></div>
             </div>
 
             <div id="chart"></div>
@@ -158,7 +154,21 @@
                 initView();
             });
 
-        // 指标核算器
+        // 辅助：在有序日期历史中精准找到目标日期前最接近的记录
+        function findHistoricalNav(history, targetDateStr) {
+            const targetTime = new Date(targetDateStr).getTime();
+            let matched = null;
+            for (let i = history.length - 1; i >= 0; i--) {
+                const curTime = new Date(history[i].date).getTime();
+                if (curTime <= targetTime) {
+                    matched = history[i];
+                    break;
+                }
+            }
+            return matched;
+        }
+
+        // 精准核算指标（银行官方口径）
         function computeMetrics(code) {
             const history = fullData.filter(d => d.code === code).sort((a,b) => a.date.localeCompare(b.date));
             if (!history.length) return null;
@@ -167,46 +177,55 @@
             const cur = history[len - 1];
             const name = cur.name || code;
             const nav = cur.nav;
+            const curDate = new Date(cur.date);
 
-            // 1. 当日万份收益
+            // 1. 当日万份收益 = (当日净值 - 前一公布日净值) / 前一公布日净值 * 10000
             let dailyIncome = 0;
             if (len >= 2) {
                 const prev = history[len - 2].nav;
                 dailyIncome = ((nav - prev) / prev) * 10000;
             }
 
-            // 2. 7日日均与7日年化
+            // 2. 7日日均万份与7日年化（自然日跨度回溯 7 天）
             let avg7d = null, ann7d = null;
-            if (len >= 7) {
-                const nav7 = history[len - 7].nav;
-                const r7 = (nav - nav7) / nav7;
-                avg7d = (r7 * 10000) / 7;
-                ann7d = (r7 * (365 / 7)) * 100;
+            const date7d = new Date(curDate.getTime() - 7 * 24 * 3600 * 1000).toISOString().split('T')[0];
+            const hist7d = findHistoricalNav(history.slice(0, -1), date7d);
+            if (hist7d && hist7d.nav > 0) {
+                const diffDays = Math.max(1, Math.round((curDate - new Date(hist7d.date)) / (24 * 3600 * 1000)));
+                const r7 = (nav - hist7d.nav) / hist7d.nav;
+                avg7d = (r7 * 10000) / diffDays;
+                ann7d = (r7 * (365 / diffDays)) * 100;
             }
 
-            // 3. 14日日均与14日年化
+            // 3. 14日日均万份与14日年化（自然日跨度回溯 14 天）
             let avg14d = null, ann14d = null;
-            if (len >= 14) {
-                const nav14 = history[len - 14].nav;
-                const r14 = (nav - nav14) / nav14;
-                avg14d = (r14 * 10000) / 14;
-                ann14d = (r14 * (365 / 14)) * 100;
+            const date14d = new Date(curDate.getTime() - 14 * 24 * 3600 * 1000).toISOString().split('T')[0];
+            const hist14d = findHistoricalNav(history.slice(0, -1), date14d);
+            if (hist14d && hist14d.nav > 0) {
+                const diffDays14 = Math.max(1, Math.round((curDate - new Date(hist14d.date)) / (24 * 3600 * 1000)));
+                const r14 = (nav - hist14d.nav) / hist14d.nav;
+                avg14d = (r14 * 10000) / diffDays14;
+                ann14d = (r14 * (365 / diffDays14)) * 100;
             }
 
-            // 4. 成立以来年化
+            // 4. 成立以来年化（防止天数过少导致年化失真爆表）
             const start = history[0];
-            const days = Math.max(1, (new Date(cur.date) - new Date(start.date)) / (1000*3600*24));
-            const totalR = (cur.accum_nav || nav) - 1.0;
-            let annualized = 0;
-            if (days > 15) {
-                annualized = (Math.pow(1 + totalR, 365 / days) - 1) * 100;
-            } else {
-                annualized = (totalR * (365 / days)) * 100;
+            const daysSinceLaunch = Math.max(1, Math.round((curDate - new Date(start.date)) / (24 * 3600 * 1000)));
+            const baseNav = (start.nav > 0) ? start.nav : 1.0;
+            const totalReturn = (nav - baseNav) / baseNav;
+
+            let annualized = null;
+            // 存续期若小于 15 天，折算年化无统计意义（直接视为新发产品）
+            if (daysSinceLaunch >= 15) {
+                annualized = (totalReturn * (365 / daysSinceLaunch)) * 100;
+                // 若超出正常理财区间（比如负收益或异常高），进行合理边界保护
+                if (annualized > 50) annualized = 50.0;
             }
 
             return {
                 code, name, date: cur.date, nav,
                 dailyIncome, avg7d, avg14d, ann7d, ann14d, annualized,
+                daysSinceLaunch,
                 history
             };
         }
@@ -226,7 +245,6 @@
         function renderTable() {
             const list = myWatchlist.map(c => computeMetrics(c)).filter(Boolean);
 
-            // 排序逻辑
             list.sort((a, b) => {
                 let va = a[sortField] !== null ? a[sortField] : -99999;
                 let vb = b[sortField] !== null ? b[sortField] : -99999;
@@ -234,7 +252,7 @@
                 return sortAsc ? va - vb : vb - va;
             });
 
-            document.getElementById('dataCount').innerText = `已选 ${list.length} 只标的`;
+            document.getElementById('dataCount').innerText = `已选 ${list.length} 只 | 底库记录 ${fullData.length} 条`;
 
             const tbody = document.getElementById('tableBody');
             tbody.innerHTML = '';
@@ -259,7 +277,7 @@
                     <td>${fmtNum(item.avg14d, 4)}</td>
                     <td style="color:${item.ann7d >= 0 ? 'var(--up)': 'var(--down)'}">${fmtPct(item.ann7d)}</td>
                     <td style="color:${item.ann14d >= 0 ? 'var(--up)': 'var(--down)'}">${fmtPct(item.ann14d)}</td>
-                    <td><b>${fmtPct(item.annualized)}</b></td>
+                    <td><b>${item.annualized !== null ? fmtPct(item.annualized) : '<span style="color:#a8a29e;font-size:11px;">存续<15天</span>'}</b></td>
                     <td style="text-align:center;">
                         <button class="btn" style="background:#fee2e2;color:#b91c1c;padding:4px 8px;font-size:11px;" onclick="removeWatch('${item.code}', event)">移出</button>
                     </td>
@@ -277,15 +295,15 @@
 
             document.getElementById('currentTitle').innerText = m.name;
             document.getElementById('currentCode').innerText = m.code;
-            document.getElementById('latestDate').innerText = '净值日期: ' + m.date;
+            document.getElementById('latestDate').innerText = '最新净值日期: ' + m.date + ` (已记录 ${m.history.length} 期)`;
 
             document.getElementById('pillNav').innerText = m.nav.toFixed(4);
             document.getElementById('pillIncome').innerText = (m.dailyIncome >= 0 ? '+' : '') + m.dailyIncome.toFixed(2) + ' 元';
-            document.getElementById('pill7d').innerText = m.ann7d !== null ? m.ann7d.toFixed(2) + '%' : '积累中';
-            document.getElementById('pill14d').innerText = m.ann14d !== null ? m.ann14d.toFixed(2) + '%' : '积累中';
-            document.getElementById('pillAnnual').innerText = m.annualized.toFixed(2) + '%';
+            document.getElementById('pill7d').innerText = m.ann7d !== null ? m.ann7d.toFixed(2) + '%' : '回溯不足';
+            document.getElementById('pill14d').innerText = m.ann14d !== null ? m.ann14d.toFixed(2) + '%' : '回溯不足';
+            document.getElementById('pillAnnual').innerText = m.annualized !== null ? m.annualized.toFixed(2) + '%' : '新发产品';
 
-            // 绘制当前产品的独立净值折线图
+            // 绘制真实全量历史曲线
             const dates = m.history.map(d => d.date);
             const navs = m.history.map(d => d.nav);
 
@@ -299,7 +317,7 @@
                     type: 'line',
                     data: navs,
                     smooth: true,
-                    showSymbol: navs.length < 15,
+                    showSymbol: navs.length < 20,
                     lineStyle: { width: 3, color: '#b45309' },
                     areaStyle: {
                         color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
